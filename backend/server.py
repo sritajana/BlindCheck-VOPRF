@@ -52,6 +52,10 @@ HOSTED = os.environ.get("HOSTED") == "1"
 RATE = int(os.environ.get("RATE_PER_MIN", "60"))           # protocol requests per minute per IP
 ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "*")      # CORS for the API (no cookies are used)
 MAX_BODY = 4096
+# Where the browser finds the independently published public key. The public site compares against the copy
+# committed to GitHub; a local or test run pins to its own key (it has its own, different key).
+PIN_URL = os.environ.get("PINNED_PK_URL") or (
+    "https://raw.githubusercontent.com/sritajana/BlindCheck-VOPRF/main/web/pinned_pk.txt" if HOSTED else "/pinned-local")
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
                 ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
                 ".txt": "text/plain; charset=utf-8", ".json": "application/json", ".ico": "image/x-icon"}
@@ -181,12 +185,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"suite": "ristretto255-SHA512", "mode": "VOPRF", "pk": pk.hex()})
         if p == "/api/config":
             return self._json({"pk": State.pk.hex(), "suite": "ristretto255-SHA512",
-                               "pinned_pk_url": os.environ.get("PINNED_PK_URL",
-                                   "https://raw.githubusercontent.com/sritajana/BlindCheck-VOPRF/main/web/pinned_pk.txt"),
+                               "pinned_pk_url": PIN_URL,
                                "dataset": State.meta.get("dataset"), "filter_entries": State.meta.get("n"),
                                "fingerprint_bits": State.meta.get("f"), "filter_bytes": len(State.filter_blob),
                                "demo_modes": DEMO_MODES, "rate_per_min": RATE, "hosted": HOSTED,
                                "attacker_dictionary": State.dict_size})
+        if p == "/pinned-local":
+            return self._send(200, State.pk.hex().encode(), "text/plain; charset=utf-8")
         if p == "/api/results":
             return self._static(os.path.join(ROOT, "results"), "results.json")
         if p == "/api/metrics":

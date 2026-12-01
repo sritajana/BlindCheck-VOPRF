@@ -26,7 +26,7 @@ def site(tmp_path_factory):
     subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build_corpus.py"), os.path.join(ROOT, "data", "top1m.txt.gz"),
                     "--top", "20000", "--out", corpus, "--workers", "2", "--seed", "e2e-test-seed"], check=True, capture_output=True)
     port = free_port()
-    env = dict(os.environ, HOSTED="1", DICT_TOP="20000", RATE_PER_MIN="1000", PINNED_PK_URL="/pinned_pk.txt")
+    env = dict(os.environ, HOSTED="1", DICT_TOP="20000", RATE_PER_MIN="1000", PINNED_PK_URL="/pinned-local")
     proc = subprocess.Popen([sys.executable, os.path.join(ROOT, "backend", "server.py"), "--corpus", corpus, "--port", str(port)],
                             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     url = f"http://127.0.0.1:{port}"
