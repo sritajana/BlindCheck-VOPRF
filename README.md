@@ -6,7 +6,9 @@ Team: Ruuthvik (2024A7PS0265U) · Tanush (2024A7PS0305U) · Neil (2024A7PS0485U)
 > Check whether a password appears in a data breach **without revealing the password to the checking server.**
 > Academic research prototype — not a production password service. Use test passwords only.
 
-**Live website:** _add the Render URL here after deploying (see [Deploy](#deploy-render))_
+**Live website:** https://blindcheck-voprf.onrender.com  (free hosting: the first load after 15 min idle takes about a minute)
+
+**Server public key (pinned in [`web/pinned_pk.txt`](web/pinned_pk.txt)):** `9a31851c8cb88e9244449eb4a54d497b5e7e72ecc41dbd1cf7cfe543599d533e`
 
 ![BlindCheck home page](docs/screenshots/page-home.png)
 
