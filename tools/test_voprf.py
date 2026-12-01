@@ -1,4 +1,8 @@
 """Checks voprf.py against RFC 9497 Appendix A.1.2 (ristretto255-SHA512, VOPRF)."""
+import os as _os, sys as _sys
+ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+_sys.path.insert(0, _os.path.join(ROOT, "core"))
+
 import voprf as V
 
 h = bytes.fromhex

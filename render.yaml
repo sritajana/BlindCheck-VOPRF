@@ -1,0 +1,16 @@
+# Render Blueprint: Render dashboard -> New -> Blueprint -> pick this repository -> Apply.
+services:
+  - type: web
+    name: blindcheck-voprf
+    runtime: docker
+    plan: free
+    branch: main
+    autoDeploy: true            # redeploys after every push to main
+    healthCheckPath: /health
+    envVars:
+      - key: SERVER_SEED        # secret: derives the server key; Render generates it, nobody has to type it
+        generateValue: true
+      - key: RATE_PER_MIN
+        value: "60"
+      - key: DEMO_MODES
+        value: "1"

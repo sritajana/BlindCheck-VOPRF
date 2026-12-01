@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blindcheck – private password breach check</title>
+<style>
+:root{
+  --paper:#EDF1EE; --sheet:#F7F9F7; --ink:#15233F; --ink2:#41506B; --soft:#6C7A8E; --line:#CBD5CF;
+  --seal:#B0303F; --sealbg:#F6E3E5; --ok:#2E7A57; --okbg:#E1EFE7; --teal:#2B6F75; --warn:#9A6A12; --warnbg:#F7EDD6;
+  --ui:"Avenir Next","Segoe UI",system-ui,sans-serif; --head:Charter,"Bitstream Charter","Iowan Old Style",Georgia,serif; --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;font-family:var(--ui);color:var(--ink);font-size:16px;line-height:1.5;
+  background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%232B6F75' stroke-opacity='.07'%3E%3Ccircle cx='80' cy='80' r='70'/%3E%3Ccircle cx='80' cy='80' r='52'/%3E%3Ccircle cx='0' cy='0' r='70'/%3E%3Ccircle cx='160' cy='160' r='70'/%3E%3Ccircle cx='160' cy='0' r='70'/%3E%3Ccircle cx='0' cy='160' r='70'/%3E%3C/g%3E%3C/svg%3E")}
+a{color:var(--teal)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.sr{position:absolute;left:-9999px}
+
+.top{display:flex;align-items:center;gap:22px;padding:14px 40px;background:var(--ink);color:#fff}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:.2px}
+.brand svg{width:30px;height:30px}
+.status{display:flex;gap:16px;color:#B9C4D6;font-size:13.5px;margin-left:8px;flex-wrap:wrap}
+.status span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#6FD3A2;margin-right:6px;vertical-align:1px}
+.tabs{margin-left:auto;display:flex;gap:4px}
+.tabs button{font:inherit;font-size:15px;color:#C7D0DE;background:none;border:0;padding:7px 14px;border-radius:6px;cursor:pointer}
+.tabs button[aria-selected=true]{background:#fff;color:var(--ink);font-weight:600}
+
+main{max-width:1180px;margin:0 auto;padding:36px 40px 80px}
+.view{display:none}.view.on{display:block}
+h1{font-family:var(--head);font-weight:700;font-size:40px;line-height:1.12;margin:0 0 8px;letter-spacing:-.3px}
+.lede{color:var(--ink2);font-size:18px;max-width:62ch;margin:0 0 26px}
+h2{font-family:var(--head);font-size:24px;margin:0 0 6px}
+
+.ask{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.field{position:relative;flex:1;min-width:280px}
+.field input{width:100%;font:inherit;font-size:20px;padding:14px 64px 14px 16px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink)}
+.eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--soft);cursor:pointer;padding:8px;font:inherit;font-size:14px}
+.go{font:inherit;font-weight:700;font-size:18px;padding:15px 26px;border:0;border-radius:10px;background:var(--ink);color:#fff;cursor:pointer}
+.go:disabled{opacity:.6;cursor:wait}
+.tries{margin-top:12px;color:var(--soft);font-size:14.5px}
+.tries button{font:inherit;font-size:14.5px;background:none;border:0;border-bottom:1px dashed var(--teal);color:var(--teal);padding:0;margin:0 4px;cursor:pointer}
+.behave{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.behave .lbl{color:var(--ink2);font-size:14.5px;margin-right:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff;flex-wrap:wrap}
+.seg label{font-size:14px;padding:7px 12px;cursor:pointer;border-right:1px solid var(--line);color:var(--ink2)}
+.seg label:last-child{border-right:0}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--ink);color:#fff}
+.seg label.cheat:has(input:checked){background:var(--seal)}
+.seg label:has(input:focus-visible){outline:3px solid var(--teal);outline-offset:-3px}
+
+.wirehead{display:grid;grid-template-columns:200px 1fr 330px;margin-top:30px;color:var(--soft);font-size:14px}
+.wirehead span:nth-child(2){padding-left:18px}.wirehead span:last-child{padding-left:14px}
+.wire{margin-top:6px;display:grid;grid-template-columns:200px 1fr 330px;align-items:stretch}
+.end{background:var(--ink);color:#fff;border-radius:14px;padding:18px;display:flex;flex-direction:column;justify-content:center}
+.end b{font-size:17px}.end small{color:#B9C4D6;font-size:13px;line-height:1.4;display:block;margin-top:4px}
+.lanes{display:flex;flex-direction:column;gap:14px;padding:6px 0}
+.lane{position:relative;height:118px}
+.lane .track{position:absolute;left:0;right:0;top:42%;height:2px;background:repeating-linear-gradient(90deg,var(--ink2) 0 6px,transparent 6px 12px);opacity:.45}
+.lane .name{position:absolute;left:18px;top:4px;font-size:13.5px;color:var(--ink2);font-weight:600}
+.pkt{position:absolute;left:14px;top:42%;transform:translateY(-50%);max-width:48%;padding:8px 12px;border-radius:8px;font-family:var(--mono);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 0 rgba(21,35,63,.15);transition:left .9s cubic-bezier(.5,0,.2,1),opacity .35s;opacity:0}
+.pkt.red{background:var(--seal);color:#fff;font-size:18px;font-weight:700;letter-spacing:2px}
+.pkt.ok{background:var(--teal);color:#fff}
+.pkt.back{background:#fff;color:var(--ink);border:1px solid var(--ink2);font-family:var(--ui);font-size:13.5px;top:80%}
+.lane.sent .pkt.fwd{left:calc(52% - 14px);opacity:1}
+.lane .pkt.back{left:calc(52% - 14px)}
+.lane.returned .pkt.back{left:14px;opacity:1}
+
+.seen{display:flex;flex-direction:column;gap:14px;padding:6px 0 6px 14px}
+.seen .box{height:118px;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px 14px;font-size:14px;overflow:hidden}
+.seen .box.bad{border-color:var(--seal);background:#FFF9F9}.seen .box.good{border-color:var(--ok);background:#F8FCF9}
+.seen .box b{display:block;font-size:15px;margin-bottom:3px}
+.cand{font-family:var(--mono);background:var(--sealbg);color:var(--seal);padding:1px 6px;border-radius:4px;font-size:13px;margin-right:4px}
+.empty{color:var(--soft)}
+
+.verdict{margin-top:26px;border-radius:14px;padding:24px 28px;display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;background:var(--sheet);border:1px solid var(--line)}
+.verdict .mark{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:32px;font-weight:700;color:#fff;background:var(--soft)}
+.verdict h3{font-family:var(--head);font-size:28px;line-height:1.15;margin:0 0 4px}
+.verdict p{margin:0;color:var(--ink2);max-width:70ch}
+.verdict.leak{background:var(--sealbg);border-color:#E6B9BE}.verdict.leak .mark{background:var(--seal)}
+.verdict.safe{background:var(--okbg);border-color:#B9DBC7}.verdict.safe .mark{background:var(--ok)}
+.verdict.rej{background:var(--warnbg);border-color:#E7CF9B}.verdict.rej .mark{background:var(--warn)}
+.facts{display:grid;grid-template-columns:repeat(3,auto);gap:4px 22px;font-size:13.5px;color:var(--ink2);text-align:right}
+.facts b{display:block;font-size:20px;color:var(--ink);font-family:var(--mono)}
+
+details{margin-top:16px;background:var(--sheet);border:1px solid var(--line);border-radius:12px}
+summary{cursor:pointer;padding:16px 20px;font-weight:600;font-size:17px;list-style:none;display:flex;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";margin-left:auto;font-size:22px;line-height:1;color:var(--soft)}
+details[open] summary::after{content:"–"}
+summary small{font-weight:400;color:var(--soft);font-size:14px;margin-left:10px}
+.inner{padding:0 20px 20px}
+.step{display:grid;grid-template-columns:28px 130px 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.step .n{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.step .who{font-size:13px;color:var(--soft);padding-top:2px}
+.step .who b{display:block;color:var(--ink);font-size:15px}
+.step pre{margin:0;font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;word-break:break-all;background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.step p{margin:8px 0 0;color:var(--ink2);font-size:14.5px;max-width:80ch}
+.step.server .n{background:var(--teal)}.step.network .n{background:var(--soft)}.step.fail .n{background:var(--seal)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600;font-size:13.5px}
+td.m{font-family:var(--mono);font-size:13px;word-break:break-all}
+tr.hit td{background:var(--sealbg);color:var(--seal);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.big{font-family:var(--head);font-size:30px;font-weight:700}
+.note{color:var(--soft);font-size:14px;margin-top:8px}
+
+.flow{display:grid;grid-template-columns:repeat(4,1fr);margin:22px 0 8px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--sheet)}
+.flow div{padding:18px;border-right:1px solid var(--line)}.flow div:last-child{border-right:0}
+.flow h4{margin:0 0 6px;font-size:17px}.flow p{margin:0;color:var(--ink2);font-size:14.5px}
+.flow .who{font-size:13px;color:var(--teal);margin-bottom:6px}
+img.fig{width:100%;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:8px 0 24px}
+.stats div{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:16px}
+.stats b{font-family:var(--head);font-size:30px;display:block;line-height:1.1}
+.stats span{color:var(--ink2);font-size:14px}
+
+@media (max-width:900px){
+  .wire,.wirehead{grid-template-columns:1fr}.wirehead{display:none}.seen{padding-left:0}
+  .two,.flow,.stats{grid-template-columns:1fr}.verdict{grid-template-columns:auto 1fr}.facts{grid-column:1/-1;text-align:left}
+  main{padding:24px 18px}.top{padding:12px 18px;flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){.pkt{transition:none}}
+</style></head>
+<body>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="9" fill="#2B6F75"/><rect x="12" y="14" width="8" height="6.5" rx="1.5" fill="#fff"/><path d="M13.5 14v-2a2.5 2.5 0 015 0v2" fill="none" stroke="#fff" stroke-width="1.6"/></svg>Blindcheck</div>
+  <div class="status"><span>Checking server connected</span><span>Server key pinned</span><span>__N__ leaked passwords cached (__FBYTES__ MB)</span></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-v="check">Check</button>
+    <button role="tab" aria-selected="false" data-v="how">How it works</button>
+    <button role="tab" aria-selected="false" data-v="res">Results</button>
+    <button onclick="window.open('/server','_blank')">Server console</button>
+  </nav>
+</header>
+
+<main>
+<section class="view on" id="check">
+  <h1>Check a password without revealing it</h1>
+  <p class="lede">Your password is blinded on this device before anything is sent. The checking server helps with the check but never sees the password, and has to prove it used its published key.</p>
+
+  <form class="ask" onsubmit="event.preventDefault();go()">
+    <div class="row">
+      <div class="field"><label for="pw" class="sr">Password</label>
+        <input id="pw" type="text" value="iloveyou" autocomplete="off" spellcheck="false">
+        <button type="button" class="eye" onclick="toggle()" id="eye">Hide</button></div>
+      <button class="go" id="checkBtn" type="submit">Check password</button>
+    </div>
+    <div class="tries">Try a common one:<button type="button" onclick="pick('iloveyou')">iloveyou</button><button type="button" onclick="pick('123456')">123456</button><button type="button" onclick="pick('princess')">princess</button>
+      or a strong one:<button type="button" onclick="pick('k7#Qp!vR2m^Lx9')">k7#Qp!vR2m^Lx9</button></div>
+    <div class="behave"><span class="lbl">For the demo, the checking server</span>
+      <div class="seg" role="radiogroup" aria-label="Checking server behaviour">
+        <label><input type="radio" name="mode" value="honest" checked><span>behaves honestly</span></label>
+        <label class="cheat"><input type="radio" name="mode" value="wrongkey"><span>uses another key</span></label>
+        <label class="cheat"><input type="radio" name="mode" value="replay"><span>replays an old proof</span></label>
+        <label class="cheat"><input type="radio" name="mode" value="random"><span>sends a random answer</span></label>
+        <label class="cheat"><input type="radio" name="mode" value="splitview"><span>gives me a fake key</span></label>
+      </div></div>
+  </form>
+
+  <div class="wirehead"><span>Your device</span><span>What travels over the network</span><span>What the checking server can work out</span></div>
+  <div class="wire" aria-live="polite">
+    <div class="end"><b>Your device</b><small>Blinds the password, checks the proof and looks up the answer locally</small></div>
+    <div class="lanes">
+      <div class="lane" id="laneV"><div class="track"></div><span class="name">Blindcheck</span>
+        <div class="pkt ok fwd" id="pV">M</div><div class="pkt back" id="bV">Z + proof</div></div>
+      <div class="lane" id="laneH"><div class="track"></div><span class="name">Have I Been Pwned, today’s method</span>
+        <div class="pkt red fwd" id="pH">EE8D8</div><div class="pkt back" id="bH">matching hashes</div></div>
+    </div>
+    <div class="seen">
+      <div class="box" id="sV"><b>Waiting for a check</b><span class="empty">The server’s view of our request appears here.</span></div>
+      <div class="box" id="sH"><b>Waiting for a check</b><span class="empty">The server’s view of the HIBP request appears here.</span></div>
+    </div>
+  </div>
+
+  <div class="verdict" id="verdict"><div class="mark">?</div><div><h3>Type a password and press Check password</h3><p>The answer is worked out on this device. The server never learns it.</p></div><div class="facts"></div></div>
+
+  <details id="dTrace"><summary>Every step, with the real numbers<small id="tSum">7 steps</small></summary><div class="inner" id="trace"><p class="empty">Run a check to see the protocol step by step.</p></div></details>
+  <details id="dAtt"><summary>What an attacker gets from the server’s logs<small>using a dictionary of 999,993 leaked passwords</small></summary><div class="inner two" id="att"><p class="empty">Run a check first.</p></div></details>
+  <details><summary>Checks this session<small>check the same password twice to see the difference</small></summary><div class="inner"><table><thead><tr><th>Password</th><th>HIBP sent</th><th>We sent</th><th>Server</th><th>Result</th></tr></thead><tbody id="hist"></tbody></table></div></details>
+</section>
+
+<section class="view" id="how">
+  <h1>How Blindcheck works</h1>
+  <p class="lede">A Verifiable Oblivious Pseudo-Random Function (RFC 9497) on the ristretto255 curve. The server stamps your password with its secret key without being able to see it, and proves it used the right key.</p>
+  <div class="flow">
+    <div><div class="who">On your device</div><h4>Blind</h4><p>Map the password to a curve point H(x) and multiply by a fresh random r. The result M is a uniformly random point.</p></div>
+    <div><div class="who">On the server</div><h4>Evaluate and prove</h4><p>Multiply by the secret key k: Z = k·M. Attach a 64-byte DLEQ proof that the same k is behind the published key pk.</p></div>
+    <div><div class="who">On your device</div><h4>Verify and unblind</h4><p>Check the proof against the pinned pk. Remove r to get k·H(x), then hash it into y = F(k, x).</p></div>
+    <div><div class="who">On your device</div><h4>Look up locally</h4><p>Find y’s fingerprint in the filter downloaded once. Nothing is sent, so the server never learns the result.</p></div>
+  </div>
+  <div class="two" style="margin-top:24px">
+    <img class="fig" src="/fig/sequence.png" alt="Sequence diagram of setup, query and audit">
+    <div>
+      <h2>Why each part is there</h2>
+      <table>
+        <tr><td><b>Blinding</b></td><td>The server and anyone watching see a random point, so the request can’t be used for a dictionary attack.</td></tr>
+        <tr><td><b>Secret key k</b></td><td>Nobody can compute F(k, x) without the server, so the downloaded list can’t be cracked offline.</td></tr>
+        <tr><td><b>DLEQ proof</b></td><td>Proves Z was made with the published key. A server that switches keys is caught.</td></tr>
+        <tr><td><b>Local filter</b></td><td>The final check sends nothing, so the server doesn’t even learn the answer.</td></tr>
+        <tr><td><b>Pinned public key</b></td><td>Everyone must use the same pk, otherwise a server could give each user their own key.</td></tr>
+      </table>
+      <h2 style="margin-top:22px">This setup</h2>
+      <table>
+        <tr><td>Frontend</td><td>This app on port 8080: the interface and all client-side cryptography</td></tr>
+        <tr><td>Backend</td><td>Checking server on port 8000: secret key, /pk, /evaluate, /filter, /range</td></tr>
+        <tr><td>Messages</td><td>32 bytes sent, 96 bytes back (Z plus a 64-byte proof)</td></tr>
+        <tr><td>Pinned key</td><td class="m">__PK__</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="res">
+  <h1>What we measured</h1>
+  <p class="lede">On 32.6 million real RockYou accounts, split in half between what the attacker knows and the people checking.</p>
+  <div class="stats">
+    <div><b style="color:var(--seal)">47.9%</b><span>accounts cracked with one guess after seeing the HIBP prefix</span></div>
+    <div><b style="color:var(--ok)">0.9%</b><span>cracked with one guess from our requests, the same as seeing nothing</span></div>
+    <div><b>128 bytes</b><span>sent and received per check, 0.41 ms on the device</span></div>
+    <div><b>10,000 of 10,000</b><span>answers made with the wrong key were rejected</span></div>
+  </div>
+  <div class="two">
+    <div><h2>How fast an attacker cracks accounts</h2><img class="fig" src="/fig/guessing.png" alt="Accounts cracked against number of guesses"></div>
+    <div><h2>Time per step</h2><img class="fig" src="/fig/time.png" alt="Milliseconds per protocol step">
+      <h2 style="margin-top:18px">Data per check</h2><img class="fig" src="/fig/bytes.png" alt="Bytes per check by list size"></div>
+  </div>
+  <div class="two" style="margin-top:24px">
+    <div><h2>Catching a cheating server</h2>
+      <table><tr><th>What the server did (10,000 tries each)</th><th>Rejected</th></tr>
+      <tr><td>Behaved honestly</td><td>0</td></tr><tr><td>Used another key with a valid proof for it</td><td>10,000</td></tr>
+      <tr><td>Used another key and replayed an old proof</td><td>10,000</td></tr><tr><td>Sent a random answer</td><td>10,000</td></tr>
+      <tr><td>Cheated on 1% of requests</td><td>112 of 112</td></tr><tr><td style="color:var(--seal)">Gave the client a fake key from the start</td><td style="color:var(--seal)">0, needs a published key</td></tr></table></div>
+    <div><h2>The trade-off</h2><img class="fig" src="/fig/shard.png" alt="Filter size against shard bits for one billion passwords">
+      <p class="note">The downloaded list is 2.7 MB for a million passwords but about 2.7 GB for a billion. Downloading one slice cuts this, in exchange for a few bits only the server can use.</p></div>
+  </div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+document.querySelectorAll('.tabs [data-v]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs [data-v]').forEach(x=>x.setAttribute('aria-selected','false'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+  b.setAttribute('aria-selected','true'); $(b.dataset.v).classList.add('on'); window.scrollTo(0,0);
+});
+function toggle(){const i=$('pw');const h=i.type==='text';i.type=h?'password':'text';$('eye').textContent=h?'Show':'Hide';}
+function pick(p){$('pw').value=p;go();}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const modeText={honest:'honest',wrongkey:'used another key',replay:'replayed a proof',random:'random answer',splitview:'fake key'};
+
+async function go(){
+  const pw=$('pw').value; if(!pw){$('pw').focus();return;}
+  const mode=document.querySelector('input[name=mode]:checked').value;
+  $('checkBtn').disabled=true; $('checkBtn').textContent='Checking…';
+  ['laneV','laneH'].forEach(l=>$(l).classList.remove('sent','returned'));
+  let r;
+  try{ const resp=await fetch('/check',{method:'POST',body:JSON.stringify({pw,mode})}); r=await resp.json(); }
+  catch(e){ r={error:'The client app stopped responding. Restart it with python run.py.'}; }
+  if(r.error){ verdict('rej','!','Can’t reach the checking server', r.error, ''); done(); return; }
+  const b=r.baseline, v=r.voprf, a=b.attack;
+
+  $('pV').textContent='M = '+v.sent; $('pH').textContent=b.sent;
+  $('bV').textContent='Z + proof, 96 bytes'; $('bH').textContent=b.bucket+' matching hash'+(b.bucket===1?'':'es')+', '+b.bytes+' bytes';
+  await sleep(30); $('laneV').classList.add('sent'); $('laneH').classList.add('sent');
+  await sleep(950);
+  $('sH').className='box '+(a.left?'bad':'good');
+  $('sH').innerHTML=a.left?`<b>Narrows ${a.dict.toLocaleString()} passwords down to ${a.left}</b>${a.guess_no?'Its first guess is right: ':'Its guesses miss this one, but it still learned 20 bits: '}${a.top.slice(0,3).map(c=>`<span class="cand">${esc(c.w)}</span>`).join('')}`
+                         :`<b>No common password has this prefix</b>It still learns 20 bits of the hash, the same on every check.`;
+  $('sV').className='box good';
+  $('sV').innerHTML=`<b>Can work out nothing</b>A random curve point, equally likely for every password and different on every check.`;
+  await sleep(300); $('laneV').classList.add('returned'); $('laneH').classList.add('returned');
+  await sleep(900);
+
+  const facts=`<div><b>${b.sent}</b>HIBP sent</div><div><b>32 B</b>we sent</div><div><b>${v.ms.client} ms</b>on this device</div>`;
+  if(!v.verified) verdict('rej','!','The server’s answer was rejected',`It didn’t use its published key (${modeText[v.mode]}). The answer was thrown away before use, so nothing wrong was shown.`,facts);
+  else if(v.mode==='splitview') verdict('rej','!',v.found?'Found, but the proof was checked against a fake key':'Says “not found”, but that answer can’t be trusted',
+     `The server gave this device its own key, so the proof passes. ${b.found&&!v.found?'The password is actually in the breach list, so this answer is wrong. ':''}This is the one attack the proof can’t catch alone: every client has to pin the same published key.`,facts);
+  else if(v.found) verdict('leak','×','This password has been leaked',`It appears in the breach list${b.count?', used by '+Number(b.count).toLocaleString()+' accounts':''}. Change it anywhere you use it. The checking server never saw it.`,facts);
+  else verdict('safe','✓','Not found in the breach list','It isn’t among the __N__ leaked passwords checked, and the checking server never saw it.',facts);
+
+  $('tSum').textContent=v.steps.length+' steps'+(v.verified?'':', stopped at the proof check');
+  $('trace').innerHTML=v.steps.map((s,i)=>`<div class="step ${s.who}${s.ok===false?' fail':''}"><div class="n">${i+1}</div>
+    <div class="who">${s.who==='client'?'Your device':s.who==='server'?'Checking server':'Network'}<b>${esc(s.name)}</b></div>
+    <div><pre>${esc(s.val)}</pre><p>${esc(s.why)}</p></div></div>`).join('')
+    +(v.verified?'':`<div class="step fail"><div class="n">×</div><div class="who">Your device<b>Stopped</b></div><div><p>The answer failed the proof check, so it was never unblinded or used.</p></div></div>`);
+
+  const rows=a.top.map((c,i)=>`<tr class="${i+1===a.guess_no?'hit':''}"><td>${i+1}</td><td class="m">${esc(c.w)}</td><td>${c.c.toLocaleString()}</td></tr>`).join('');
+  $('att').innerHTML=`<div><h2>From today’s method</h2><p>Keep only the leaked passwords whose SHA-1 starts with <b style="color:var(--seal)">${b.sent}</b>.</p>
+     <div class="big">${a.dict.toLocaleString()} to <span style="color:var(--seal)">${a.left}</span></div>
+     ${a.left?`<table style="margin-top:10px"><tr><th>Guess</th><th>Password</th><th>Accounts using it</th></tr>${rows}</table>`:''}
+     <p class="note">${a.guess_no?'Cracked on guess '+a.guess_no+'.':a.left?'Not among the attacker’s top guesses, but only '+a.left+' left to try.':'Nothing common matches, so this one survives.'} The prefix cuts the search about a million times.</p></div>
+   <div><h2>From our method</h2><p>Keep only the passwords that could have produced M.</p>
+     <div class="big">${a.dict.toLocaleString()} to <span style="color:var(--ok)">${a.dict.toLocaleString()}</span></div>
+     <p class="note">For every guess w there is some r with M = r·H(w), because the group has prime order. So M rules nothing out, and without the server’s key the attacker can’t compute F(k, w) to compare either. The best it can do is guess blindly: 0.9% on the first try.</p></div>`;
+
+  const res=!v.verified?'<span style="color:var(--warn)">rejected</span>':v.mode==='splitview'?'<span style="color:var(--warn)">untrusted</span>':v.found?'<span style="color:var(--seal)">leaked</span>':'<span style="color:var(--ok)">not found</span>';
+  $('hist').insertAdjacentHTML('afterbegin',`<tr><td>${esc(pw)}</td><td class="m" style="color:var(--seal)">${b.sent}</td><td class="m">${v.sent.slice(0,20)}…</td><td>${modeText[v.mode]}</td><td>${res}</td></tr>`);
+  done();
+}
+function verdict(cls,mark,h,p,facts){const el=$('verdict');el.className='verdict '+cls;el.innerHTML=`<div class="mark">${mark}</div><div><h3>${h}</h3><p>${p}</p></div><div class="facts">${facts}</div>`;}
+function done(){$('checkBtn').disabled=false;$('checkBtn').textContent='Check password';}
+</script>
+</body></html>

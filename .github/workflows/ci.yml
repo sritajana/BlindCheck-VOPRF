@@ -1,0 +1,54 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update && sudo apt-get install -y libsodium23
+      - run: pip install -r requirements.txt
+      - name: RFC 9497 vectors, crypto, filter, API and backend tests
+        run: python -m pytest -q tests --ignore=tests/e2e
+
+  browser-crypto:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm ci
+      - name: Browser VOPRF vs RFC vectors and vs Python
+        run: npm test
+      - name: Bundle is up to date
+        run: npm run build && git diff --exit-code -- assets/
+
+  website-e2e:
+    runs-on: ubuntu-latest
+    needs: [python, browser-crypto]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update && sudo apt-get install -y libsodium23
+      - run: pip install -r requirements.txt playwright && python -m playwright install --with-deps chromium
+      - name: Website end-to-end in headless Chromium
+        run: python -m pytest -q tests/e2e
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [python]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --build-arg CORPUS_TOP=20000 -t blindcheck .
+      - name: Container starts and passes its self-test
+        run: |
+          docker run -d -p 8000:8000 -e DICT_TOP=20000 --name bc blindcheck
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && exit 0; sleep 2; done
+          docker logs bc; exit 1

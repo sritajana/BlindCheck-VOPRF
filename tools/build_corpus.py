@@ -8,6 +8,10 @@ Builds the server-side data from a "count password" list (rockyou-withcount form
 
 usage: python build_corpus.py rockyou-withcount.txt --top 1000000 --fbits 40
 """
+import os as _os, sys as _sys
+ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+_sys.path.insert(0, _os.path.join(ROOT, "core"))
+
 import argparse
 import gzip
 import hashlib
@@ -56,8 +60,11 @@ def main():
     ap.add_argument("--top", type=int, default=1_000_000)
     ap.add_argument("--fbits", type=int, default=None,
                     help="fingerprint bits (default: ceil(log2 N) + 20)")
-    ap.add_argument("--out", default="corpus")
+    ap.add_argument("--out", default=_os.path.join(ROOT, "corpus"))
     ap.add_argument("--workers", type=int, default=os.cpu_count())
+    ap.add_argument("--seed", default=os.environ.get("SERVER_SEED", ""),
+                    help="secret seed: derive the key deterministically (RFC 9497 DeriveKeyPair) so a rebuild "
+                         "gives the same key and filter. Default: a fresh random key.")
     a = ap.parse_args()
 
     os.makedirs(a.out, exist_ok=True)
@@ -67,7 +74,12 @@ def main():
     f = a.fbits or int(np.ceil(np.log2(n))) + 20
     print(f"corpus: {n:,} passwords, fingerprint bits f={f}")
 
-    sk, pk = V.generate_key_pair()
+    if a.seed:
+        sk, pk = V.derive_key_pair(a.seed.encode(), b"BlindCheck-VOPRF server key")
+        print("key: derived from SERVER_SEED (same key on every rebuild)")
+    else:
+        sk, pk = V.generate_key_pair()
+        print("key: fresh random key")
     open(os.path.join(a.out, "server_key.bin"), "wb").write(sk)
     open(os.path.join(a.out, "pk.hex"), "w").write(pk.hex())
 
@@ -93,7 +105,8 @@ def main():
         table.setdefault(hx[:5], []).append(f"{hx[5:]}:{c}")
     pickle.dump(table, open(os.path.join(a.out, "hibp.bin"), "wb"))
     print(f"hash-prefix table: {len(table):,} buckets, built in {time.time() - t:.1f}s")
-    meta = dict(n=n, f=f, filter_bytes=len(blob), eval_seconds=t_eval, workers=a.workers)
+    meta = dict(n=n, f=f, filter_bytes=len(blob), eval_seconds=t_eval, workers=a.workers,
+                dataset=_os.path.basename(a.counts), top=a.top, selftest=words[0].decode("utf-8", "replace"))
     open(os.path.join(a.out, "meta.txt"), "w").write(repr(meta))
 
 

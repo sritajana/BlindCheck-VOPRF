@@ -15,10 +15,12 @@ import os
 import time
 import urllib.request
 
-import gcs
-import voprf as V
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "core"))
+import gcs  # noqa: E402
+import voprf as V  # noqa: E402
 
-CACHE = ".client_cache"
+CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache")
 
 
 def get(url):

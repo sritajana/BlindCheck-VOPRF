@@ -1,0 +1,17 @@
+{
+  "name": "blindcheck-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=iife --global-name=BC --minify --outfile=assets/blindcheck.js && cp node_modules/chart.js/dist/chart.umd.js assets/chart.umd.js",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@noble/curves": "2.0.1",
+    "@noble/hashes": "2.0.1",
+    "chart.js": "4.4.6"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0"
+  }
+}

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Checking Server – Console</title>
+<style>
+body{margin:0;font-family:"Segoe UI",Calibri,Arial,sans-serif;background:#140f0a;color:#f1e7da;font-size:15px}
+header{padding:16px 30px;border-bottom:1px solid #3a2c1d;background:#1c140c;display:flex;align-items:center;gap:20px}
+header h1{margin:0;font-size:21px} .sub{color:#b9a48c;font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:#3ddc97;display:inline-block;margin-right:6px;box-shadow:0 0 8px #3ddc97}
+main{padding:20px 30px;max-width:1350px;margin:auto}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.card{background:#211810;border:1px solid #3a2c1d;border-radius:10px;padding:14px 16px}
+.big{font-size:26px;font-weight:700} .t{color:#b9a48c;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #3a2c1d;vertical-align:top}
+th{color:#b9a48c;font-size:12px;text-transform:uppercase}
+.mono{font-family:Consolas,Menlo,monospace;font-size:13px;word-break:break-all}
+.tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:4px}
+.hibp{background:#4a1d22;color:#ff9a9a}.voprf{background:#11301f;color:#74f0b9}.filter{background:#13273f;color:#9cc5ff}
+.red{color:#ff7a7a}.green{color:#74f0b9}.amber{color:#ffcf7a}.mute{color:#b9a48c}
+.cand{display:inline-block;margin:2px 6px 2px 0;padding:2px 7px;border-radius:4px;background:#3a1820;color:#ffb3b3;font-family:Consolas,Menlo,monospace;font-size:12.5px}
+</style></head><body>
+<header><div><h1><span class="dot"></span>Checking Server — Backend Console</h1>
+<div class="sub">http://127.0.0.1:8000 · holds the secret key k and the breach list · this page shows everything the server receives, live</div></div></header>
+<main>
+<div class="kv">
+  <div class="card"><div class="big" id="nh">0</div><div class="t">HIBP-style requests received</div></div>
+  <div class="card"><div class="big" id="nv">0</div><div class="t">VOPRF requests received</div></div>
+  <div class="card"><div class="big red" id="nc">0</div><div class="t">passwords the server could guess from HIBP prefixes</div></div>
+  <div class="card"><div class="big green">0</div><div class="t">passwords the server could guess from VOPRF requests</div></div>
+</div>
+<div class="card" style="margin-bottom:16px"><span class="t">Committed public key (published, pinned by clients)</span><div class="mono" style="margin-top:4px">__PK__</div></div>
+<table><thead><tr><th>#</th><th>Time</th><th>Method</th><th>What the server received</th><th>What the server can learn from it (dictionary of __DICT__ leaked passwords)</th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<script>
+let since=0, nh=0, nv=0, nc=0;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function poll(){
+  try{
+    const es=await (await fetch('/log?since='+since+'&sid='+(new URLSearchParams(location.search).get('sid')||'local'))).json();
+    for(const e of es){
+      since=Math.max(since,e.n); let learn='';
+      if(e.kind==='hibp'){ nh++; const a=e.attack;
+        if(a.left){ nc++; learn=`<span class="red">Prefix narrows ${a.dict.toLocaleString()} passwords to ${a.left}.</span> Most likely: `+a.top.map(c=>`<span class="cand">${esc(c.w)}</span>`).join(''); }
+        else learn='<span class="amber">No common password has this prefix (probably a strong password).</span>'; }
+      else if(e.kind==='voprf'){ nv++;
+        learn=`<span class="green">Nothing: a uniformly random curve point, consistent with every password.</span><div class="mute" style="margin-top:3px">${esc(e.note)} · ${e.ms} ms</div>`;
+        if(e.mode&&e.mode!=='honest') learn+=`<div class="amber">demo control: server told to cheat (${esc(e.mode)})</div>`; }
+      else learn=`<span class="mute">${esc(e.note)}</span>`;
+      const tag=e.kind==='hibp'?'<span class="tag hibp">HIBP /range</span>':e.kind==='voprf'?'<span class="tag voprf">VOPRF /evaluate</span>':'<span class="tag filter">/filter</span>';
+      const rec=e.kind==='hibp'?`<span class="mono red" style="font-size:20px;font-weight:700">${esc(e.received)}</span>`:`<span class="mono">${esc(e.received)}</span>`;
+      document.getElementById('rows').insertAdjacentHTML('afterbegin',`<tr><td>${e.n}</td><td>${e.t}</td><td>${tag}</td><td style="max-width:430px">${rec}</td><td>${learn}</td></tr>`);
+    }
+    document.getElementById('nh').textContent=nh; document.getElementById('nv').textContent=nv; document.getElementById('nc').textContent=nc;
+  }catch(e){}
+  setTimeout(poll,800);
+}
+poll();
+</script></body></html>

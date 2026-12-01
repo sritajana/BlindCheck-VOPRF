@@ -1,0 +1,9 @@
+.git/
+corpus/
+frontend/.cache/
+web/node_modules/
+**/__pycache__/
+.pytest_cache/
+docs/
+tests/
+*.zip
