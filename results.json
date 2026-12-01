@@ -1,0 +1,236 @@
+{
+  "rq1_rq2": {
+    "unique_passwords": 14344390,
+    "accounts": 32603048,
+    "attacker_dictionary": 8005407,
+    "victim_accounts": 16299144,
+    "guesses": [
+      1,
+      10,
+      100,
+      1000,
+      10000,
+      100000,
+      1000000
+    ],
+    "success": {
+      "0": [
+        0.00889881088233836,
+        0.02048941956706438,
+        0.04547637593728848,
+        0.11286672478014796,
+        0.22250051904566276,
+        0.36277420458399534,
+        0.5056758808928862
+      ],
+      "12": [
+        0.15425656709333938,
+        0.3005454764986431,
+        0.4578133673768389,
+        0.5811784962449562,
+        0.5811784962449562,
+        0.5811784962449562,
+        0.5811784962449562
+      ],
+      "16": [
+        0.30140570572295083,
+        0.4840195288783264,
+        0.5811784962449562,
+        0.5811784962449562,
+        0.5811784962449562,
+        0.5811784962449562,
+        0.5811784962449562
+      ],
+      "20": [
+        0.4794780633878687,
+        0.5811783735391257,
+        0.5811784962449562,
+        0.5811784962449562,
+        0.5811784962449562,
+        0.5811784962449562,
+        0.5811784962449562
+      ],
+      "24": [
+        0.5714116643180771,
+        0.5811784962449562,
+        0.5811784962449562,
+        0.5811784962449562,
+        0.5811784962449562,
+        0.5811784962449562,
+        0.5811784962449562
+      ]
+    },
+    "bucket_stats": {
+      "12": {
+        "buckets": 4096,
+        "mean_bucket": 1954.445068359375
+      },
+      "16": {
+        "buckets": 65536,
+        "mean_bucket": 122.15281677246094
+      },
+      "20": {
+        "buckets": 1048072,
+        "mean_bucket": 7.634551048278809
+      },
+      "24": {
+        "buckets": 6365794,
+        "mean_bucket": 0.47715944051742554
+      }
+    },
+    "top_n_coverage": {
+      "10000": 0.2229911142050277,
+      "100000": 0.36671577454966786,
+      "1000000": 0.5417517098401352,
+      "10000000": 0.8667489616308267,
+      "14344390": 1.0
+    }
+  },
+  "rq5": {
+    "honest server": {
+      "trials": 10000,
+      "rejected": 0
+    },
+    "other key, valid proof for other key": {
+      "trials": 10000,
+      "rejected": 10000
+    },
+    "other key, proof replayed from earlier": {
+      "trials": 10000,
+      "rejected": 10000
+    },
+    "random evaluated element": {
+      "trials": 10000,
+      "rejected": 10000
+    },
+    "honest element, random proof bytes": {
+      "trials": 10000,
+      "rejected": 10000
+    },
+    "split view: other key + client given other pk": {
+      "trials": 10000,
+      "rejected": 0
+    },
+    "cheat on 1% of queries": {
+      "trials": 10000,
+      "cheated": 112,
+      "rejected": 112
+    }
+  },
+  "correctness": {
+    "members_tested": 20000,
+    "members_found": 20000,
+    "nonmembers_tested": 20000,
+    "nonmembers_flagged": 0,
+    "random_tested": 200000,
+    "random_flagged": 1,
+    "expected_fp": 9.094947017729282e-07
+  },
+  "rq3": {
+    "rows": [
+      {
+        "n": 1000000,
+        "f": 40,
+        "hp_request": 5,
+        "hp_response": 37.21171720588915,
+        "hp_response_padded": 31215.45086470594,
+        "voprf_request": 32,
+        "voprf_response": 96,
+        "filter_bytes_est": 2696053.9288344784
+      },
+      {
+        "n": 14344390,
+        "f": 44,
+        "hp_request": 5,
+        "hp_response": 533.7793841709844,
+        "hp_response_padded": 31215.45086470594,
+        "voprf_request": 32,
+        "voprf_response": 96,
+        "filter_bytes_est": 38955807.11773571
+      },
+      {
+        "n": 1000000000,
+        "f": 50,
+        "hp_request": 5,
+        "hp_response": 37211.71720588915,
+        "hp_response_padded": 37211.71720588915,
+        "voprf_request": 32,
+        "voprf_response": 96,
+        "filter_bytes_est": 2700330893.251717
+      },
+      {
+        "n": 2000000000,
+        "f": 51,
+        "hp_request": 5,
+        "hp_response": 74423.4344117783,
+        "hp_response_padded": 74423.4344117783,
+        "voprf_request": 32,
+        "voprf_response": 96,
+        "filter_bytes_est": 5400661786.503434
+      }
+    ],
+    "measured": {
+      "1000000": {
+        "n": 1000000,
+        "f": 40,
+        "filter_bytes": 2704585,
+        "eval_seconds": 29.89814281463623,
+        "workers": 2
+      },
+      "14344390": {
+        "n": 14344390,
+        "f": 44,
+        "filter_bytes": 39222399,
+        "eval_seconds": 466.3342492580414,
+        "workers": 2
+      }
+    },
+    "shard_1e9": [
+      {
+        "s": 0,
+        "download": 2700330893.251717
+      },
+      {
+        "s": 4,
+        "download": 168770680.82823232
+      },
+      {
+        "s": 8,
+        "download": 10548167.55176452
+      },
+      {
+        "s": 10,
+        "download": 2637041.88794113
+      },
+      {
+        "s": 12,
+        "download": 659260.4719852825
+      },
+      {
+        "s": 16,
+        "download": 41203.779499080156
+      },
+      {
+        "s": 20,
+        "download": 2575.2362186925097
+      }
+    ],
+    "mean_count_digits": 1.0193135808824256
+  },
+  "rq4": {
+    "client_blind": 0.05623199990623107,
+    "server_eval_only": 0.03945900004964642,
+    "server_eval_and_proof": 0.21453350007050176,
+    "client_verify_unblind_finalize": 0.3497509999306203,
+    "client_verify_only": 0.27438649999567133,
+    "client_filter_lookup": 0.001387000111208181,
+    "client_filter_load_1M": 111.59565250000014,
+    "hp_client_sha1": 0.00030199998946045525,
+    "hp_client_parse_bucket_1600": 0.17577100004473323,
+    "server_throughput_per_core": 4661.276675537256,
+    "client_total_voprf": 0.40736999994805956,
+    "client_total_hp": 0.17607300003419368,
+    "e2e_localhost_voprf_ms": 1.4933774999690286,
+    "e2e_localhost_hp_ms": 0.6478199999264689
+  }
+}

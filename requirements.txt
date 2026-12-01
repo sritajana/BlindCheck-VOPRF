@@ -1,0 +1,4 @@
+numpy>=1.24
+requests>=2.31
+gradio>=4.0
+matplotlib>=3.7
