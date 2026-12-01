@@ -11,6 +11,10 @@ RQ5      DLEQ detection of misbehaving servers (10,000 trials per behaviour).
 
 usage: python experiments.py /path/rockyou-withcount.txt
 """
+import os as _os, sys as _sys
+ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+_sys.path.insert(0, _os.path.join(ROOT, "core"))
+
 import hashlib
 import json
 import os
@@ -25,7 +29,7 @@ import numpy as np
 import gcs
 import voprf as V
 
-OUT = "results"
+OUT = _os.path.join(ROOT, "results")
 os.makedirs(OUT, exist_ok=True)
 RNG = np.random.default_rng(20261130)
 R = {}
@@ -157,7 +161,7 @@ def rq4(words):
     pw = b"correct horse battery staple"
     b, M = V.blind(pw)
     ev, proof = V.blind_evaluate(sk, pk, M)
-    blob = open("corpus/filter.gcs", "rb").read()
+    blob = open(_os.path.join(ROOT, "corpus", "filter.gcs"), "rb").read()
     flt = gcs.Filter(blob)
     out = V.finalize(pw, b, ev, M, proof, pk)
     n = 2000
@@ -182,12 +186,12 @@ def rq4(words):
     t["client_total_hp"] = t["hp_client_sha1"] + t["hp_client_parse_bucket_1600"]
 
     # end-to-end over HTTP on localhost
-    srv = subprocess.Popen([sys.executable, "server.py", "--port", "8010"],
+    srv = subprocess.Popen([sys.executable, _os.path.join(ROOT, "backend", "server.py"), "--port", "8010"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(2.5)
     try:
         url = "http://127.0.0.1:8010"
-        pkh = bytes.fromhex(open("corpus/pk.hex").read())
+        pkh = bytes.fromhex(open(_os.path.join(ROOT, "corpus", "pk.hex")).read())
         lat_v, lat_h = [], []
         for i in range(300):
             w = words[RNG.integers(0, 1_000_000)]
@@ -266,8 +270,8 @@ def rq5():
 
 def correctness(words):
     print("Correctness: membership + false positives on the 1M demo filter ...")
-    sk = open("corpus/server_key.bin", "rb").read()
-    flt = gcs.Filter(open("corpus/filter.gcs", "rb").read())
+    sk = open(_os.path.join(ROOT, "corpus", "server_key.bin"), "rb").read()
+    flt = gcs.Filter(open(_os.path.join(ROOT, "corpus", "filter.gcs"), "rb").read())
     idx = RNG.integers(0, 1_000_000, 20_000)
     tp = sum(flt.contains(V.evaluate(sk, words[i])) for i in idx)
     outside = RNG.integers(1_000_000, len(words), 20_000)

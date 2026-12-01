@@ -1,91 +1,107 @@
-# BlindCheck — Private Compromised-Password Checking with VOPRF
+# BlindCheck — private compromised-password checking with a verifiable OPRF
 
-BlindCheck is an academic prototype comparing a Verifiable Oblivious Pseudorandom Function (VOPRF) password-checking flow with a SHA-1 hash-prefix baseline. It uses the original project implementation of RFC 9497 VOPRF with the `ristretto255-SHA512` suite, DLEQ proofs, and a local Golomb–Rice coded set (GCS).
+**BITS F463 Cryptography · Innovation and Implementation Exercise · BITS Pilani, Dubai Campus · First Semester 2026–27**
+Team: Ruuthvik (2024A7PS0265U) · Tanush (2024A7PS0305U) · Neil (2024A7PS0485U) · Sritajana (2024A7PS0245U) — supervised by Prof Raja Muthalagu
 
-## What is included
+> Check whether a password appears in a data breach **without revealing the password to the checking server.**
+> Academic research prototype — not a production password service. Use test passwords only.
 
-- `voprf.py` — RFC 9497 VOPRF primitives, blinding, evaluation, DLEQ proof generation/verification, and finalization.
-- `server.py` — HTTP checking server: `GET /pk`, `POST /evaluate`, `GET /filter`, and `GET /range/<5-hex-prefix>`.
-- `client.py` — CLI client implementing VOPRF verification and the SHA-1 prefix baseline.
-- `gcs.py` — Golomb–Rice coded set encoding, decoding, and membership checks.
-- `build_corpus.py` — creates the server key, public-key commitment, GCS filter, and baseline lookup table from a `count password` text file.
-- `app.py` — browser UI wrapping the original client and server implementations. It starts a local backend and a Gradio interface.
-- `test_voprf.py` — RFC 9497 Appendix A.1.2 test-vector checks, including tampered-proof rejection.
-- `experiments.py`, `charts.py`, and `results/results.json` — research experiment tooling and supplied aggregate results.
+**Live website:** _add the Render URL here after deploying (see [Deploy](#deploy-render))_
 
-## Quick start (Mac/Linux)
+![BlindCheck home page](docs/screenshots/page-home.png)
 
-1. Install libsodium. On macOS: `brew install libsodium`. On Ubuntu: `sudo apt-get install libsodium23`.
-2. Create an environment and install Python dependencies:
+## The problem
+Breach checkers such as Have I Been Pwned use **hash-prefix (k-anonymity)** checking: the client sends the first 5 hex characters (20 bits) of the password's SHA-1 hash. Password popularity is so skewed that this prefix gives a dictionary attacker a strong hint. In our RockYou experiment (32,603,048 accounts, 14,344,390 distinct passwords, random attacker/victim split) it raised one-guess success from **0.9% to 47.9%** (58.1% within 10 guesses).
 
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
+## Our solution
+A **Verifiable Oblivious Pseudorandom Function** (RFC 9497, suite `ristretto255-SHA512`):
 
-3. Run the RFC test vectors:
+1. The browser maps the password to a curve point `H(x)` and blinds it with a fresh random `r`: `M = r·H(x)`. Only these **32 bytes** are sent.
+2. The server returns `Z = k·M` and a 64-byte **DLEQ proof** that it used the same key `k` as in its public key `pk = k·G`.
+3. The browser verifies the proof (rejecting any answer made with another key), unblinds `r⁻¹·Z = k·H(x)` and computes `F(k, x)`.
+4. The browser looks `F(k, x)` up in a keyed **Golomb–Rice filter** of all breached passwords that it downloaded once — so the final lookup sends nothing.
 
-   ```bash
-   python test_voprf.py
-   ```
+In the website, **steps 1, 3 and 4 run in your browser** (`web/src/voprf.js`, `web/src/gcs.js`). The hosted server never receives the password. The SHA-1 baseline is implemented alongside so you can compare what each method reveals.
 
-   Expected output: `RFC 9497 A.1.2 test vectors: all passed`.
+## What's in the repository
+| Path | What it is |
+|---|---|
+| `core/voprf.py`, `core/gcs.py` | Original RFC 9497 VOPRF (libsodium via ctypes) and Golomb–Rice filter — unchanged |
+| `backend/server.py` | Checking server: VOPRF API, baseline API, website, health/metrics, rate limiting |
+| `web/` | The website. `src/` = browser crypto (built to `assets/blindcheck.js`), `app.js` / `app.css` / `index.html` = UI |
+| `frontend/` | The earlier Python client app and command-line client (optional, still tested) |
+| `tools/` | Breach-list builder, RFC test vectors, experiments (RQ1–RQ5), chart scripts |
+| `tests/` | pytest suites incl. browser end-to-end tests (`tests/e2e`); `web/test` = browser-crypto tests |
+| `data/` | `top1m.txt.gz` (1 M most common RockYou passwords with counts, from SecLists) and `demo-counts.txt` (synthetic) |
+| `results/` | Measured results (`results.json`) and figures |
+| `docs/` | Final report, presentation, screenshots |
+| `Dockerfile`, `render.yaml`, `.github/workflows/ci.yml` | Deployment and CI |
 
-4. Run the full-stack demo with the included **synthetic** corpus:
-
-   ```bash
-   python app.py
-   ```
-
-   Open the local Gradio URL printed by the application (normally `http://127.0.0.1:7860`). To create a temporary public Gradio share link, run `python app.py --share`.
-
-The included `data/demo-counts.txt` intentionally contains only synthetic demonstration entries, not a leaked-password dump. For experiments, supply a legally obtained and authorized count-password dataset through `--counts PATH`; do not commit it to this repository.
-
-## Command-line workflow
-
-Build a corpus manually:
-
-```bash
-python build_corpus.py data/demo-counts.txt --top 0 --workers 2 --out corpus
+## Architecture
+```
+ Browser (web/)                                         Checking server (backend/server.py)
+ ───────────────                                        ───────────────────────────────────
+ password x  (never sent, never stored)                 secret key k, pk = k·G
+ HashToGroup → M = r·H(x)        ── POST /evaluate {M} 32 B ──►  Z = k·M + DLEQ proof π
+ verify π with pinned pk         ◄── Z + π, 96 B ───────────
+ F(k,x) = Finalize(x, r⁻¹·Z)
+ lookup in GCS filter            ◄── GET /pk, GET /filter (once)
+ baseline only:                   ── GET /range/EE8D8 (20-bit SHA-1 prefix) ──►  matching suffixes
 ```
 
-Start the backend in one terminal:
-
-```bash
-python server.py --corpus corpus --port 8000
-```
-
-Run a VOPRF check in another terminal:
-
-```bash
-python client.py password --server http://127.0.0.1:8000
-```
-
-Run the SHA-1 hash-prefix baseline:
-
-```bash
-python client.py password --baseline --server http://127.0.0.1:8000
-```
-
-## API
-
-| Method | Path | Purpose |
+### API
+| Endpoint | Request | Response |
 |---|---|---|
-| `GET` | `/pk` | Returns the suite and public-key commitment. |
-| `POST` | `/evaluate` | Accepts `{"blinded": "<hex>"}` and returns the evaluated element and DLEQ proof. |
-| `GET` | `/filter` | Downloads the GCS filter; the client caches it locally. |
-| `GET` | `/range/<5 hex>` | Returns matching SHA-1 suffix records for the baseline. |
+| `GET /pk` | — | `{"suite","mode","pk"}` |
+| `POST /evaluate` | `{"blinded": "<64 hex>"}` | `{"evaluated": "<64 hex>", "proof": "<128 hex>", "server_ms"}` |
+| `GET /filter` | — | GCS2 binary filter |
+| `GET /range/<5 hex>` | — | `SUFFIX:COUNT` lines (**baseline, reveals the prefix**) |
+| `GET /health` | — | status + key/filter self-test |
+| `GET /api/config`, `/api/metrics`, `/api/results` | — | public config, counters, research results |
+| `GET /log?sid=…`, `/console` | — | what the server received for one browser session |
 
-## Security and research limitations
+Inputs are validated (32-byte valid group elements only, 4 KB body limit, 5-hex prefixes), requests are rate-limited per IP (`RATE_PER_MIN`, default 60), and logs never contain passwords, keys or unblinded outputs.
 
-- Use synthetic test strings only. Never enter personal, reused, or production passwords into this academic demo.
-- A “not found” result means only that the password was not found in the configured demo corpus; it does not prove that it has never appeared in a breach.
-- A GCS is probabilistic and may produce false positives.
-- `corpus/server_key.bin` is the server's VOPRF secret key. The generated `corpus/` directory is ignored by Git and must never be committed.
-- The included demo corpus is synthetic and is not suitable for broad breach-coverage claims. Research measurements in `results/results.json` are supplied project artifacts; rerun the experiment pipeline on your authorized dataset before making fresh empirical claims.
-- This is not production-ready password infrastructure. Rate limiting, abuse prevention, key transparency, deployment hardening, monitoring, and independent security review remain out of scope.
+## Results (from the final report, Chapter 7)
+| | Hash-prefix (HIBP) | BlindCheck VOPRF |
+|---|---|---|
+| Accounts cracked with 1 guess (RockYou) | 47.9% | 0.9% |
+| … with 10 guesses | 58.1% | 2.0% |
+| … after 1,000,000 guesses | 58.1% | 50.6% |
+| Bytes per check | 42 B – 74 KB (grows with the list) | 128 B fixed |
+| Client CPU per check | 0.18 ms | 0.41 ms |
+| Server throughput | — | ≈ 4,660 checks/s per core |
+| One-time download | none | 2.7 MB (1 M) · 39 MB (14.3 M) · ≈ 2.7 GB (1 B, estimated) |
+| Key switch detected | — | 10,000 / 10,000 (split view: not detected) |
 
-## Re-running experiments
+The website's **Results** page shows these as interactive charts.
 
-`experiments.py` expects a count-password dataset supplied by the researcher. See its module docstring for usage. Results are written under `results/`; charts can be regenerated with `python charts.py`.
+## Run it locally
+1. **Install once**
+   - macOS: `brew install libsodium` then `python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`
+   - Ubuntu / WSL: `sudo apt install -y python3-venv libsodium23` then the same venv commands
+2. **Start:** `python run.py` → builds the breach list on first run (~1 min) and opens **http://127.0.0.1:8000**
+3. **Server console:** http://127.0.0.1:8000/console
+
+## Tests
+```
+python -m pytest tests               # 47 Python tests incl. website end-to-end (needs: pip install playwright && python -m playwright install chromium)
+cd web && npm ci && npm test         # 9 browser-crypto tests: RFC 9497 vectors + agreement with the Python code
+```
+Results: [TEST_REPORT.md](TEST_REPORT.md) — 56 passed, 0 failed. GitHub Actions runs them on every push.
+
+## Deploy (Render)
+1. Sign in at **render.com** with GitHub.
+2. **New → Blueprint →** pick this repository **→ Apply.** `render.yaml` creates a free Docker web service, generates the secret `SERVER_SEED` for you (nobody types it), and redeploys on every push to `main`.
+3. Wait for the build (~5–10 min), open `https://<service>.onrender.com/health` → `"status": "ok"`.
+4. **Pin the key:** open `/pk`, copy the 64-hex `pk` into `web/pinned_pk.txt` and commit. From then on every browser compares the server's key with this published copy (and refuses a mismatch). Until then the site uses trust-on-first-use.
+
+Notes: the free plan sleeps after 15 min idle (first load ≈ 1 min) and has no persistent disk — the key is derived from `SERVER_SEED`, so every rebuild and restart gets the same key and filter. Environment variables: see `.env.example`.
+
+**Update the site:** commit to `main` → Render redeploys automatically. **Restart:** Render dashboard → *Manual Deploy → Deploy latest commit*.
+
+## Security and limitations
+See [SECURITY.md](SECURITY.md). In short: query privacy (G1) and key consistency (G2, given one authenticated public key) are demonstrated; bounded corpus exposure (G3) is **not** — per-IP rate limiting slows abuse but does not stop enumeration. The DLEQ proof does not detect a split-view attack; there is no key-transparency log; the filter grows with the breach list; ristretto255 is not post-quantum; RockYou is old and single-site; timings are Python, not phones.
+
+## References
+RFC 9497 (OPRFs using prime-order groups) · RFC 9380 (hashing to curves) · RFC 9496 (ristretto255) · Li et al., *Protocols for Checking Compromised Credentials*, CCS 2019 · Thomas et al., *Password breach alerting*, USENIX Security 2019 · Chaum & Pedersen, CRYPTO 1992 · Have I Been Pwned · SecLists. Full list in `docs/Final_Report_Phase1_2_3.pdf`.

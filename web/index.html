@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlindCheck — private compromised-password checking with a verifiable OPRF</title>
+<meta name="description" content="BITS F463 Cryptography research prototype: check whether a password is in a breach list without revealing it to the checking server (RFC 9497 VOPRF, ristretto255-SHA512).">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap topin">
+    <a class="brand" href="#/" aria-label="BlindCheck home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="13" width="22" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M10 13V9a6 6 0 0 1 12 0v4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="16" cy="21" r="2.6" fill="currentColor"/></svg>
+      <span>Blind<b>Check</b></span>
+    </a>
+    <button class="menu" id="menuBtn" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav id="nav" aria-label="Main">
+      <a href="#/" data-route="home">Home</a>
+      <a href="#/demo" data-route="demo">Try it</a>
+      <a href="#/results" data-route="results">Results</a>
+      <a href="#/how" data-route="how">How it works</a>
+      <a href="#/architecture" data-route="architecture">Architecture</a>
+      <a href="#/docs" data-route="docs">Docs</a>
+    </nav>
+    <span class="pill" id="statusPill" role="status"><i></i><span>Connecting…</span></span>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+<!-- ============================================================ HOME -->
+<section data-page="home" class="page">
+  <div class="hero wrap">
+    <div class="heroText">
+      <p class="kicker">BITS F463 Cryptography · research prototype</p>
+      <h1>Check compromised passwords without revealing the password to the checking server.</h1>
+      <p class="lead">Today’s breach checkers send the first 5 characters of your password’s SHA-1 hash. In our RockYou experiment that hint let an attacker guess the password <strong>47.9%</strong> of the time in one try. BlindCheck replaces it with a <strong>verifiable oblivious PRF</strong> (RFC 9497): your browser hides the password before anything is sent, the server proves it used its real key, and the final lookup happens on your device.</p>
+      <div class="ctas">
+        <a class="btn primary" href="#/demo">Explore the prototype</a>
+        <a class="btn" href="#/results">View research results</a>
+      </div>
+      <p class="fine">Academic prototype — not a production password service. Use test passwords only.</p>
+    </div>
+    <div class="card statusCard" aria-live="polite">
+      <h2 class="h3">Live system</h2>
+      <dl class="kv" id="homeStatus">
+        <dt>Checking server</dt><dd>…</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <h2 class="sec">What the numbers say <span class="tag">reported result · RockYou, 32.6 M accounts</span></h2>
+    <div class="metrics">
+      <div class="metric"><b class="bad">47.9%</b><span>of accounts cracked with one guess when the attacker sees the 20-bit hash prefix</span></div>
+      <div class="metric"><b class="good">0.9%</b><span>with the VOPRF transcript — the same as having no hint at all</span></div>
+      <div class="metric"><b>128 B</b><span>sent and received per VOPRF check (32 B request, 96 B reply)</span></div>
+      <div class="metric"><b>10,000 / 10,000</b><span>responses made with a different key were rejected by the DLEQ proof</span></div>
+    </div>
+
+    <h2 class="sec">Two ways to check a password</h2>
+    <div class="compare">
+      <div class="card side bad">
+        <h3>Hash-prefix (k-anonymity, used by HIBP)</h3>
+        <ol>
+          <li>SHA-1 the password: <code>iloveyou → EE8D8728F4…</code></li>
+          <li>Send the first 5 hex characters: <code>EE8D8</code></li>
+          <li>Server returns every leaked hash with that prefix</li>
+        </ol>
+        <p><b>The server sees:</b> a 20-bit fingerprint of your password. Popular passwords stand out, so a dictionary attacker usually picks the right one.</p>
+      </div>
+      <div class="card side good">
+        <h3>BlindCheck (VOPRF)</h3>
+        <ol>
+          <li>Your browser maps the password to a curve point and multiplies it by a fresh random number</li>
+          <li>Only that 32-byte blinded point is sent</li>
+          <li>Server multiplies by its secret key and attaches a DLEQ proof</li>
+          <li>Your browser checks the proof, removes the random number and looks the result up in a list it downloaded once</li>
+        </ol>
+        <p><b>The server sees:</b> a uniformly random point — the same distribution for every password.</p>
+      </div>
+    </div>
+
+    <h2 class="sec">Architecture at a glance</h2>
+    <div class="card archMini" id="archMini"></div>
+
+    <h2 class="sec">Team</h2>
+    <div class="team">
+      <div class="person"><b>Ruuthvik</b><span>2024A7PS0265U</span></div>
+      <div class="person"><b>Tanush</b><span>2024A7PS0305U</span></div>
+      <div class="person"><b>Neil</b><span>2024A7PS0485U</span></div>
+      <div class="person"><b>Sritajana</b><span>2024A7PS0245U</span></div>
+    </div>
+    <p class="fine">Supervised by Prof Raja Muthalagu · BITS Pilani, Dubai Campus · First Semester 2026–27 ·
+      <a href="https://github.com/sritajana/BlindCheck-VOPRF" rel="noopener">Source code on GitHub</a></p>
+  </div>
+</section>
+
+<!-- ============================================================ DEMO -->
+<section data-page="demo" class="page" hidden>
+  <div class="wrap">
+    <h1 class="pageTitle">Try it</h1>
+    <div class="notice" role="note"><b>Use a test password only.</b> The VOPRF check runs entirely in this browser and sends only a blinded value, but the hash-prefix baseline intentionally sends a 5-character SHA-1 prefix — that is the leak we are measuring. Nothing you type is stored.</div>
+
+    <form class="card checkForm" id="checkForm" autocomplete="off">
+      <label for="pw">Test password</label>
+      <div class="pwRow">
+        <input id="pw" type="password" maxlength="256" spellcheck="false" autocomplete="off" placeholder="e.g. iloveyou" aria-describedby="pwHelp">
+        <button type="button" class="btn ghost" id="toggleBtn" aria-pressed="false">Show</button>
+      </div>
+      <p id="pwHelp" class="fine">Examples:
+        <button type="button" class="chip" data-ex="iloveyou">iloveyou</button>
+        <button type="button" class="chip" data-ex="123456">123456</button>
+        <button type="button" class="chip" data-ex="sunshine">sunshine</button>
+        <button type="button" class="chip" id="randomEx">random test password</button>
+      </p>
+      <fieldset class="modes">
+        <legend>Server behaviour <span class="fine">(attack simulation — affects only your request)</span></legend>
+        <label><input type="radio" name="mode" value="honest" checked> Honest</label>
+        <label><input type="radio" name="mode" value="wrongkey"> Uses a different secret key</label>
+        <label><input type="radio" name="mode" value="replay"> Different key + replayed old proof</label>
+        <label><input type="radio" name="mode" value="random"> Sends a random answer</label>
+        <label><input type="radio" name="mode" value="splitview"> Split view: fake public key from the start</label>
+      </fieldset>
+      <p class="modeInfo fine" id="modeInfo"></p>
+      <button class="btn primary big" id="checkBtn" type="submit">Check password</button>
+      <p class="err" id="formErr" role="alert"></p>
+    </form>
+
+    <div id="resultArea" hidden>
+      <div class="verdict" id="verdict" role="status" aria-live="polite"></div>
+
+      <div class="tabs" role="tablist" aria-label="Method">
+        <button role="tab" id="tab-voprf" aria-selected="true" aria-controls="panel-voprf">VOPRF protection</button>
+        <button role="tab" id="tab-hp" aria-selected="false" aria-controls="panel-hp">Hash-prefix baseline</button>
+        <button role="tab" id="tab-side" aria-selected="false" aria-controls="panel-side">What the server saw</button>
+      </div>
+      <div role="tabpanel" id="panel-voprf" aria-labelledby="tab-voprf">
+        <div class="stats" id="voprfStats"></div>
+        <ol class="trace" id="voprfTrace"></ol>
+      </div>
+      <div role="tabpanel" id="panel-hp" aria-labelledby="tab-hp" hidden>
+        <div class="stats" id="hpStats"></div>
+        <ol class="trace" id="hpTrace"></ol>
+      </div>
+      <div role="tabpanel" id="panel-side" aria-labelledby="tab-side" hidden>
+        <div class="compare" id="serverView"></div>
+        <p class="fine">Read live from the server’s own log for this browser session (<a id="consoleLink" target="_blank" rel="noopener">open the server console</a>).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ RESULTS -->
+<section data-page="results" class="page" hidden>
+  <div class="wrap">
+    <h1 class="pageTitle">Research results</h1>
+    <p class="lead">All values come from our experiments in the final report (Chapter 7), run on the RockYou frequency list: 32,603,048 accounts and 14,344,390 distinct passwords, split at random into an attacker half and a victim half. They are <b>not</b> produced by this website’s demo list. Labels say whether a value is <span class="lab rep">reported</span>, <span class="lab meas">measured</span> or <span class="lab est">estimated</span>.</p>
+
+    <div class="card chartCard">
+      <h2 class="h3">RQ1 + RQ2 · How much does the hash prefix help an attacker? <span class="lab rep">reported</span></h2>
+      <p class="fine">Share of victim accounts cracked after N guesses, for different prefix lengths the attacker sees. 58.1% is the ceiling: the remaining accounts use passwords that never appear in the attacker’s half.</p>
+      <div class="chartBox tall"><canvas id="chGuess" aria-label="Line chart of accounts cracked against number of guesses"></canvas></div>
+      <div class="tableWrap"><table class="tbl" id="tblGuess"></table></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card chartCard">
+        <h2 class="h3">RQ3 · Bytes per check <span class="lab meas">measured</span> / <span class="lab est">estimated</span></h2>
+        <p class="fine">VOPRF is a fixed 128 B. A hash-prefix reply grows with the breach list (HIBP pads replies to ~31 KB).</p>
+        <div class="chartBox"><canvas id="chBytes" aria-label="Bar chart of bytes per check"></canvas></div>
+      </div>
+      <div class="card chartCard">
+        <h2 class="h3">RQ3 · One-time filter download <span class="lab meas">measured</span> / <span class="lab est">estimated</span></h2>
+        <p class="fine">The price of VOPRF privacy: the keyed filter has to be downloaded once (~21.6 bits per password).</p>
+        <div class="tableWrap"><table class="tbl" id="tblFilter"></table></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card chartCard">
+        <h2 class="h3">RQ4 · Computation per check <span class="lab meas">measured</span></h2>
+        <p class="fine">Median of 2,000 runs, Python 3.13 + libsodium on a 2-core cloud VM. Browser and phone timings will differ.</p>
+        <div class="chartBox"><canvas id="chTime" aria-label="Bar chart of computation time"></canvas></div>
+      </div>
+      <div class="card chartCard">
+        <h2 class="h3">RQ5 · Catching a cheating server <span class="lab meas">measured</span></h2>
+        <p class="fine">10,000 trials per behaviour. The split-view row is a known limitation: if the client is given the wrong public key from the start, the proof checks out.</p>
+        <div class="tableWrap"><table class="tbl" id="tblRq5"></table></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="h3">Lookup correctness <span class="lab meas">measured</span></h2>
+      <div class="tableWrap"><table class="tbl" id="tblCorrect"></table></div>
+      <p class="fine">“Found” means the fingerprint is in the filter. With ~1 false match in a million, a match is very likely but not proof of a breach record; “not found” only means not in the configured breach list.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ HOW -->
+<section data-page="how" class="page" hidden>
+  <div class="wrap">
+    <h1 class="pageTitle">How it works</h1>
+    <p class="lead">Think of it as a locked box: you lock your password in a box only you can open, the server stamps the box without opening it and gives you a receipt proving it used its real stamp, and you unlock it at home to compare against a list of stamped leaked passwords.</p>
+    <div class="card stepper">
+      <div class="stepNav" role="tablist" aria-label="Protocol steps" id="stepNav"></div>
+      <div class="stepBody">
+        <div class="stepFig" id="stepFig" aria-hidden="true"></div>
+        <div class="stepText" id="stepText" aria-live="polite"></div>
+      </div>
+      <div class="stepBtns"><button class="btn ghost" id="prevStep">Previous</button><button class="btn" id="nextStep">Next step</button></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card"><h2 class="h3">Blinding</h2><p>The password x is mapped to a point H(x) on the ristretto255 curve (RFC 9380 hash-to-curve). The browser picks a fresh random number r and sends M = r·H(x). Because r is uniformly random, M is a uniformly random point — it carries no information about x, and changes every time.</p></div>
+      <div class="card"><h2 class="h3">VOPRF evaluation</h2><p>The server multiplies by its secret key k: Z = k·M. It never sees x, H(x) or r. Removing r afterwards gives k·H(x), and hashing gives the “stamped password” F(k, x) = SHA-512(x, k·H(x), “Finalize”).</p></div>
+      <div class="card"><h2 class="h3">DLEQ proof</h2><p>A 64-byte Chaum–Pedersen proof (made non-interactive with Fiat–Shamir) shows that the same k links the public key pk = k·G and the answer Z = k·M — without revealing k. If the server uses any other key, the proof fails and the browser throws the answer away.</p></div>
+      <div class="card"><h2 class="h3">Unblinding</h2><p>The browser multiplies Z by r⁻¹: r⁻¹·k·r·H(x) = k·H(x). Only the browser can do this, because only it knows r.</p></div>
+      <div class="card"><h2 class="h3">Golomb–Rice filter (GCS)</h2><p>The server publishes the first f bits of F(k, b) for every breached password b, sorted and compressed (~21.6 bits per entry). The browser downloads it once and checks locally, so the final lookup sends nothing. Without k nobody can stamp new guesses, so the list can’t be attacked offline.</p></div>
+      <div class="card"><h2 class="h3">The hash-prefix baseline</h2><p>SHA-1 the password, send the first 5 hex characters (20 bits), receive every suffix with that prefix and compare locally. Simple and fast — but the prefix narrows a large dictionary down to a handful of candidates, and the most popular one is usually right.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ ARCHITECTURE -->
+<section data-page="architecture" class="page" hidden>
+  <div class="wrap">
+    <h1 class="pageTitle">System architecture</h1>
+    <div class="card archFull" id="archFull"></div>
+    <div class="grid3">
+      <div class="card"><h2 class="h3">Browser (client)</h2><ul>
+        <li>Password input — never sent, never stored</li><li>HashToGroup (RFC 9380, SHA-512)</li><li>Blinding with a fresh random r</li>
+        <li>DLEQ proof verification against the pinned public key</li><li>Unblind + Finalize → F(k, x)</li><li>Local GCS lookup</li>
+        <li><code>web/src/voprf.js</code>, <code>web/src/gcs.js</code></li></ul></div>
+      <div class="card"><h2 class="h3">Checking server</h2><ul>
+        <li>Secret key k (never leaves the server)</li><li>BlindEvaluate: Z = k·M</li><li>DLEQ proof generation</li>
+        <li>Public-key commitment <code>/pk</code></li><li>GCS filter distribution <code>/filter</code></li><li>Hash-prefix baseline API <code>/range</code></li>
+        <li><code>backend/server.py</code></li></ul></div>
+      <div class="card"><h2 class="h3">Shared cryptographic layer</h2><ul>
+        <li><code>core/voprf.py</code> — RFC 9497 VOPRF on libsodium (server + experiments)</li><li><code>core/gcs.py</code> — Golomb–Rice filter</li>
+        <li>The browser code is a port of the client half and is tested against the RFC vectors and against this Python code</li></ul></div>
+    </div>
+    <div class="card"><h2 class="h3">API</h2><div class="tableWrap"><table class="tbl">
+      <tr><th>Endpoint</th><th>What is sent</th><th>What comes back</th></tr>
+      <tr><td><code>GET /pk</code></td><td>—</td><td>public key pk = k·G (32 B)</td></tr>
+      <tr><td><code>GET /filter</code></td><td>—</td><td>keyed GCS filter (once)</td></tr>
+      <tr><td><code>POST /evaluate</code></td><td><code>{"blinded": hex}</code> — 32 B blinded point</td><td><code>{"evaluated": hex, "proof": hex}</code> — 32 B + 64 B</td></tr>
+      <tr><td><code>GET /range/&lt;5 hex&gt;</code></td><td>20-bit SHA-1 prefix (baseline)</td><td>all matching suffixes</td></tr>
+      <tr><td><code>GET /health</code>, <code>/api/config</code>, <code>/api/metrics</code></td><td>—</td><td>status, public configuration, counters</td></tr>
+    </table></div></div>
+  </div>
+</section>
+
+<!-- ============================================================ DOCS -->
+<section data-page="docs" class="page" hidden>
+  <div class="wrap narrow">
+    <h1 class="pageTitle">Documentation</h1>
+    <h2>Background</h2>
+    <p>Credential stuffing works because people reuse passwords: once one site leaks, attackers try the same email and password elsewhere. Breach checkers such as Have I Been Pwned and Google Password Checkup let users test whether a password has leaked — but the check itself must not leak the password.</p>
+    <h2>Problem</h2>
+    <p>Hash-prefix (k-anonymity) checking reveals a 20-bit SHA-1 prefix. Because password popularity is very skewed, the prefix leaves only a few plausible candidates. The user also cannot tell whether the server answered honestly.</p>
+    <h2>Threat model and goals</h2>
+    <ul>
+      <li><b>G1 — query privacy:</b> the checking server, anyone who later compromises it, or a network observer learns no password-derived information from the protocol messages. It can still see that a query happened and when.</li>
+      <li><b>G2 — server key consistency:</b> a client detects an answer computed with any key other than the one behind its pinned public key.</li>
+      <li><b>G3 — bounded corpus exposure:</b> a client should learn no more about the breach list than its own queries justify.</li>
+    </ul>
+    <p><b>Status in this prototype:</b> G1 is demonstrated under the stated assumptions. G2 is demonstrated provided every client uses the same authenticated public key. G3 is <b>not</b> achieved: the website rate-limits requests per IP address, which slows abuse but does not stop a determined client from enumerating the list through many queries; that needs client authentication and server-side quotas.</p>
+    <h2>Key consistency, authenticity and transparency</h2>
+    <ul>
+      <li><b>Consistency</b> — every answer uses the key behind the pk you hold. The DLEQ proof gives you this.</li>
+      <li><b>Authenticity</b> — the pk you hold really belongs to the honest service. The proof cannot give this: a server can hand you a fake pk with matching fake answers (split view). This site compares the server’s pk with a copy pinned in the GitHub repository (an independent channel) and falls back to trust-on-first-use if no pin is published.</li>
+      <li><b>Transparency</b> — everyone can check that all users got the same pk, e.g. via a public key log. Not implemented.</li>
+    </ul>
+    <h2>Design decisions</h2>
+    <ul>
+      <li><b>VOPRF over plain OPRF:</b> the proof lets users detect a server that switches keys.</li>
+      <li><b>ristretto255-SHA512:</b> prime-order group, so the blinded value is uniformly random and there are no cofactor pitfalls.</li>
+      <li><b>Downloaded keyed filter for the lookup:</b> sending any part of F(k, x) back would leak again; PIR would be private but far heavier.</li>
+      <li><b>libsodium / @noble/curves for group maths:</b> audited libraries instead of hand-written curve code.</li>
+      <li><b>Browser-side client:</b> the website performs blinding, proof verification, unblinding and lookup in JavaScript, so the hosted server never receives the password.</li>
+    </ul>
+    <h2>Findings</h2>
+    <p>In our RockYou experiment a 20-bit prefix raised one-guess success from 0.9% to 47.9% (58.1% within 10 guesses); the VOPRF transcript kept it at 0.9%. A VOPRF check costs 128 B and about 0.41 ms of client CPU; one server core handles about 4,660 checks per second. Every key switch was caught in 10,000 trials.</p>
+    <h2>Limitations</h2>
+    <ul>
+      <li>Rate limiting here is per IP address only; G3 is not achieved.</li>
+      <li>The public key is pinned manually (GitHub copy or trust-on-first-use); there is no key transparency log.</li>
+      <li>A split-view attack is not detected by the DLEQ proof alone.</li>
+      <li>The filter grows with the breach list (≈2.7 MB per million passwords; ≈2.7 GB estimated for a billion).</li>
+      <li>Key rotation means re-evaluating the whole list and redistributing the filter.</li>
+      <li>If both the server key and the filter leak, guesses can be tested offline.</li>
+      <li>ristretto255 is not post-quantum secure.</li>
+      <li>RockYou is old and from one site; timings are Python on a cloud VM, not phones or browsers.</li>
+      <li>This online demo uses the 200,000 most common passwords from the public SecLists RockYou list, not the full 14.3 M.</li>
+    </ul>
+    <h2>Future directions</h2>
+    <p>Key transparency log; authenticated clients with server-side quotas (G3); partial filter downloads (the top 1 M passwords cover 54.2% of RockYou accounts); WebAssembly timings on phones; post-quantum OPRFs.</p>
+    <h2>References</h2>
+    <ol class="refs">
+      <li>A. Davidson, A. Faz-Hernández, N. Sullivan, C. A. Wood, “Oblivious Pseudorandom Functions (OPRFs) Using Prime-Order Groups,” RFC 9497, 2023.</li>
+      <li>A. Faz-Hernández et al., “Hashing to Elliptic Curves,” RFC 9380, 2023.</li>
+      <li>H. de Valence et al., “The ristretto255 and decaf448 Groups,” RFC 9496, 2023.</li>
+      <li>T. Hunt, “Have I Been Pwned — Pwned Passwords,” haveibeenpwned.com.</li>
+      <li>K. Thomas et al., “Protecting accounts from credential stuffing with password breach alerting,” USENIX Security 2019.</li>
+      <li>L. Li, B. Pal, J. Ali, N. Sullivan, R. Chatterjee, T. Ristenpart, “Protocols for Checking Compromised Credentials,” ACM CCS 2019.</li>
+      <li>D. Chaum, T. P. Pedersen, “Wallet Databases with Observers,” CRYPTO 1992.</li>
+      <li>D. Miessler et al., “SecLists — rockyou-withcount.txt,” GitHub.</li>
+    </ol>
+    <p><a class="btn" href="https://github.com/sritajana/BlindCheck-VOPRF" rel="noopener">Source code and full report on GitHub</a></p>
+  </div>
+</section>
+
+</main>
+<footer class="foot"><div class="wrap">BlindCheck · BITS F463 Cryptography, BITS Pilani Dubai Campus · academic prototype · <a href="https://github.com/sritajana/BlindCheck-VOPRF" rel="noopener">GitHub</a> · <a href="/console" id="footConsole" target="_blank" rel="noopener">server console</a></div></footer>
+
+<script src="assets/chart.umd.js" defer></script>
+<script src="assets/blindcheck.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
