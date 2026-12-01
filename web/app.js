@@ -67,8 +67,9 @@
       if (r.ok) pinned = (await r.text()).trim().toLowerCase();
     } catch {}
     if (/^[0-9a-f]{64}$/.test(pinned)) {
-      return pinned === pk ? { state: "pinned", cls: "ok", text: "matches the key published on GitHub", pinned }
-        : { state: "mismatch", cls: "bad", text: "DOES NOT match the key published on GitHub", pinned };
+      const where = url.startsWith("/") ? "this local server’s own key (local run)" : "the key published on GitHub";
+      return pinned === pk ? { state: "pinned", cls: "ok", text: "matches " + where, pinned }
+        : { state: "mismatch", cls: "bad", text: "DOES NOT match " + where, pinned };
     }
     let seen = null; try { seen = localStorage.getItem("blindcheck_pk_first_seen"); } catch {}
     if (!seen) { try { localStorage.setItem("blindcheck_pk_first_seen", pk); } catch {} return { state: "tofu", cls: "warnc", text: "no published pin — trusting on first use", pinned: pk }; }
