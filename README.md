@@ -6,6 +6,8 @@ Team: Ruuthvik (2024A7PS0265U) · Tanush (2024A7PS0305U) · Neil (2024A7PS0485U)
 > Check whether a password appears in a data breach **without revealing the password to the checking server.**
 > Academic research prototype — not a production password service. Use test passwords only.
 
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/sritajana/BlindCheck-VOPRF/blob/main/notebooks/BlindCheck_Colab.ipynb) — run the tests, the protocol step by step, the backend, the website and the APIs in Google Colab
+
 **Live website:** https://blindcheck-voprf.onrender.com  (free hosting: the first load after 15 min idle takes about a minute)
 
 **Server public key (pinned in [`web/pinned_pk.txt`](web/pinned_pk.txt)):** `9a31851c8cb88e9244449eb4a54d497b5e7e72ecc41dbd1cf7cfe543599d533e`
@@ -37,6 +39,7 @@ In the website, **steps 1, 3 and 4 run in your browser** (`web/src/voprf.js`, `w
 | `data/` | `top1m.txt.gz` (1 M most common RockYou passwords with counts, from SecLists) and `demo-counts.txt` (synthetic) |
 | `results/` | Measured results (`results.json`) and figures |
 | `docs/` | Final report, presentation, screenshots |
+| `notebooks/BlindCheck_Colab.ipynb` | Google Colab walkthrough: tests, protocol, backend, website, APIs, source code |
 | `Dockerfile`, `render.yaml`, `.github/workflows/ci.yml` | Deployment and CI |
 
 ## Architecture
